@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h3>{{ task.title }}</h3>
+    <p>{{ task.description }}</p>
+    <p>Priority: {{ task.get_priority_display }} | Deadline: {{ task.due_date|default:'—' }}</p>
+
+    <div id="timer-controls">
+      {% if running_log %}
+        <button id="stop-btn" class="btn btn-danger">Stop Timer</button>
+        <p class="mt-2">Running since: {{ running_log.started_at }}</p>
+      {% else %}
+        <form method="post" id="dummy">{% csrf_token %}</form>
+        <button id="start-btn" class="btn btn-success">Start Timer</button>
+      {% endif %}
+    </div>
+
+    <a href="{% url 'tasks:task_update' task.pk %}" class="btn btn-warning mt-3">Edit</a>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const startBtn = document.getElementById('start-btn');
+  const stopBtn = document.getElementById('stop-btn');
+  const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+  function post(url){
+    return fetch(url, {method: 'POST', headers: {'X-CSRFToken': csrftoken}}).then(r => r.json())
+  }
+
+  if(startBtn){
+    startBtn.addEventListener('click', ()=>{
+      post('{% url "tasks:start_timer" task.pk %}').then(res=> location.reload());
+    })
+  }
+  if(stopBtn){
+    stopBtn.addEventListener('click', ()=>{
+      post('{% url "tasks:stop_timer" task.pk %}').then(res=> location.reload());
+    })
+  }
+})
+</script>
+{% endblock %}

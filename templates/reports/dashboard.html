@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h4>Analytics Dashboard</h4>
+        <div class="row">
+          <div class="col-md-4">
+            <div class="p-3">
+              <h6>Total tasks</h6>
+              <h3>{{ stats.total }}</h3>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3">
+              <h6>Done</h6>
+              <h3>{{ stats.done }}</h3>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3">
+              <h6>Time spent (hrs)</h6>
+              <h3>{{ stats.time_spent_hours }}</h3>
+            </div>
+          </div>
+        </div>
+
+        <hr />
+
+        <div class="row gy-4">
+          <div class="col-md-6">
+            <canvas id="statusChart" height="300"></canvas>
+          </div>
+          <div class="col-md-6">
+            <canvas id="priorityChart" height="300"></canvas>
+          </div>
+
+          <div class="col-12 mt-4">
+            <canvas id="timeSeriesChart" height="160"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5>Quick stats</h5>
+        <ul class="list-unstyled">
+          <li>Total tasks: <strong>{{ stats.total }}</strong></li>
+          <li>Done: <strong>{{ stats.done }}</strong></li>
+          <li>In progress: <strong>{{ stats.inprogress }}</strong></li>
+          <li>Paused: <strong>{{ stats.paused }}</strong></li>
+          <li>Overdue: <strong>{{ stats.overdue }}</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+async function loadChartData(){
+  const res = await fetch("{% url 'reports:chart_data' %}");
+  const data = await res.json();
+
+  // Status pie
+  const statusCtx = document.getElementById('statusChart');
+  const statusLabels = ['To Do','In Progress','Paused','Done'];
+  const statusValues = [
+    data.status.todo || 0,
+    data.status.inprogress || 0,
+    data.status.paused || 0,
+    data.status.done || 0,
+  ];
+  new Chart(statusCtx, {
+    type: 'doughnut',
+    data: {
+      labels: statusLabels,
+      datasets: [{ label: 'Tasks', data: statusValues }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  // Priority bar
+  const prCtx = document.getElementById('priorityChart');
+  new Chart(prCtx, {
+    type: 'bar',
+    data: {
+      labels: data.priority_labels,
+      datasets: [{ label: 'Tasks', data: data.priority_data }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
+
+  // Time series line
+  const timeCtx = document.getElementById('timeSeriesChart');
+  new Chart(timeCtx, {
+    type: 'line',
+    data: {
+      labels: data.day_labels,
+      datasets: [{ label: 'Hours', data: data.day_hours, tension: 0.3 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', loadChartData);
+</script>
+{% endblock %}
